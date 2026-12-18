@@ -78,6 +78,11 @@ func (h *REST) NewRequest(method, endpoint string, body any) (*http.Request, err
 
 // Do executes an HTTP request.
 func (h *REST) Do(ctx context.Context, req *http.Request) (*http.Response, error) {
+	// Refuse requests that don't match the base URL, if supplied
+	if h.baseURL != nil && (req.URL.Host != h.baseURL.Host || req.URL.User != nil || req.URL.Scheme != h.baseURL.Scheme) {
+		return nil, fmt.Errorf("request URL %q does not match client base URL %q", req.URL.String(), h.baseURL.String())
+	}
+
 	req = req.WithContext(ctx)
 
 	h.credential.SetAuthorizationHeader(req)

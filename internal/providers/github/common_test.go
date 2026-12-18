@@ -1517,6 +1517,96 @@ func TestListFiles(t *testing.T) {
 	}
 }
 
+func TestGitHubClientDo(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name           string
+		mockServerFunc func(w http.ResponseWriter, r *http.Request)
+		targetURL      string
+		wantErr        string
+		wantStatusCode int
+		wantBody       string
+	}{
+		{
+			name: "successful request",
+			mockServerFunc: func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusOK)
+				_, err := w.Write([]byte(`{"key":"value"}`))
+				assert.NoError(t, err)
+			},
+			wantStatusCode: http.StatusOK,
+			wantBody:       `{"key":"value"}`,
+		},
+		{
+			name: "wrong base URL",
+			mockServerFunc: func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusOK)
+			},
+			targetURL: "https://example.com/",
+			wantErr:   "does not match client base URL",
+		},
+		{
+			name: "404 Not Found",
+			mockServerFunc: func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusNotFound)
+			},
+			wantErr:        "404  []",
+			wantStatusCode: http.StatusNotFound,
+		},
+		{
+			name: "invalid JSON is returned as the raw response body",
+			mockServerFunc: func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusOK)
+				_, err := w.Write([]byte("invalid json"))
+				assert.NoError(t, err)
+			},
+			wantStatusCode: http.StatusOK,
+			wantBody:       "invalid json",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			ts := httptest.NewServer(http.HandlerFunc(tt.mockServerFunc))
+			defer ts.Close()
+
+			th := setupTest(t)
+			baseURL, err := url.Parse(ts.URL + "/")
+			require.NoError(t, err)
+			th.gh.client.BaseURL = baseURL
+
+			req, err := th.gh.NewRequest(http.MethodGet, "test", nil)
+			require.NoError(t, err)
+			if tt.targetURL != "" {
+				target, err := url.Parse(tt.targetURL)
+				require.NoError(t, err)
+				req.URL = target
+			}
+
+			resp, err := th.gh.Do(context.Background(), req)
+			if tt.wantErr != "" {
+				assert.Error(t, err)
+				assert.Contains(t, err.Error(), tt.wantErr)
+			} else {
+				assert.NoError(t, err)
+			}
+			if resp != nil {
+				assert.Equal(t, tt.wantStatusCode, resp.StatusCode)
+				if tt.wantBody != "" {
+					body, err := io.ReadAll(resp.Body)
+					require.NoError(t, err)
+					assert.Equal(t, tt.wantBody, string(body))
+				}
+			}
+		})
+	}
+}
+
 type mockTransportSequence struct {
 	responses []*http.Response
 	current   *int

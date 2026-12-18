@@ -641,7 +641,7 @@ func withBasicStructure(ruleType *pb.RuleType) {
 		Ingest: &pb.RuleType_Definition_Ingest{
 			Type: pb.IngestTypeRest,
 			Rest: &pb.RestType{
-				Endpoint: "https://example.com/api",
+				Endpoint: "/api/{{.Params.Entity}}/new",
 			},
 		},
 		Eval: &pb.RuleType_Definition_Eval{
@@ -754,7 +754,7 @@ func withGhBranchProtectionRemediation(ruleType *pb.RuleType) {
 func withRestRemediation(ruleType *pb.RuleType) {
 	ruleType.Def.Remediate = &pb.RuleType_Definition_Remediate{
 		Type: "rest",
-		Rest: &pb.RestType{Endpoint: "https://example.com/api"},
+		Rest: &pb.RestType{Endpoint: "/api/{{.Params.Entity}}"},
 	}
 }
 

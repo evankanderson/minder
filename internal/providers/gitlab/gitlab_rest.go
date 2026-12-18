@@ -18,6 +18,14 @@ import (
 
 // Do implements the REST provider interface
 func (c *gitlabClient) Do(ctx context.Context, req *http.Request) (*http.Response, error) {
+	// Refuse to execute requests that don't match this provider
+	cfgURL, err := url.Parse(c.glcfg.GetEndpoint())
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse GitLab endpoint: %w", err)
+	}
+	if req.URL.Host != cfgURL.Host || req.URL.User != nil || req.URL.Scheme != cfgURL.Scheme {
+		return nil, fmt.Errorf("request URL %q does not match client base URL %q", req.URL.String(), cfgURL.String())
+	}
 	req = req.WithContext(ctx)
 	return c.cli.Do(req)
 }

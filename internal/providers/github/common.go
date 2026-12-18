@@ -651,6 +651,11 @@ func (c *GitHub) NewRequest(method, requestUrl string, body any) (*http.Request,
 
 // Do sends an API request and returns the API response.
 func (c *GitHub) Do(ctx context.Context, req *http.Request) (*http.Response, error) {
+	// Refuse to execute requests that don't match this provider
+	if req.URL.Host != c.client.BaseURL.Host || req.URL.User != nil || req.URL.Scheme != c.client.BaseURL.Scheme {
+		return nil, fmt.Errorf("request URL %q does not match client base URL %q", req.URL.String(), c.client.BaseURL.String())
+	}
+
 	var buf bytes.Buffer
 
 	// The GitHub client closes the response body, so we need to capture it

@@ -62,7 +62,7 @@ func TestRuleType_Definition_Ingest_Validate(t *testing.T) {
 			ingest: &RuleType_Definition_Ingest{
 				Type: IngestTypeRest,
 				Rest: &RestType{
-					Endpoint: "https://example.com/api",
+					Endpoint: "/api",
 				},
 			},
 			wantErr: false,
@@ -665,7 +665,7 @@ func TestRuleType_Definition_Remediate_Validate(t *testing.T) {
 			rem: &RuleType_Definition_Remediate{
 				Type: "rest",
 				Rest: &RestType{
-					Endpoint: "https://example.com/api",
+					Endpoint: "/api/{{.Foo}}?thing={{.Other}}",
 				},
 			},
 			wantErr: false,
@@ -721,11 +721,21 @@ func TestRuleType_Definition_Remediate_Validate(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name: "absolute URL for rest remediation",
+			rem: &RuleType_Definition_Remediate{
+				Type: "rest",
+				Rest: &RestType{
+					Endpoint: "https://example.com/api/{{.Foo}}?thing={{.Other}}",
+				},
+			},
+			wantErr: true,
+		},
+		{
 			name: "multiple remediation data",
 			rem: &RuleType_Definition_Remediate{
 				Type: "rest",
 				Rest: &RestType{
-					Endpoint: "https://example.com/api",
+					Endpoint: "/api",
 				},
 				GhBranchProtection: &RuleType_Definition_Remediate_GhBranchProtectionType{
 					Patch: "patch content",
@@ -738,7 +748,7 @@ func TestRuleType_Definition_Remediate_Validate(t *testing.T) {
 			rem: &RuleType_Definition_Remediate{
 				Type: "rest",
 				Rest: &RestType{
-					Endpoint: "https://example.com/api",
+					Endpoint: "/api",
 				},
 				PullRequestComment: &RuleType_Definition_Alert_AlertTypePRComment{
 					ReviewMessage: "Please fix it",
@@ -785,7 +795,7 @@ func TestRestType_Validate(t *testing.T) {
 		{
 			name: "valid rest remediation",
 			rest: &RestType{
-				Endpoint: "https://example.com/api",
+				Endpoint: "/api",
 			},
 			wantErr: false,
 		},
@@ -800,14 +810,14 @@ func TestRestType_Validate(t *testing.T) {
 			name: "templated method",
 			rest: &RestType{
 				Method:   "{{if .CanPut}}PUT{{else}}POST{{end}}",
-				Endpoint: "https://example.com/api",
+				Endpoint: "/api",
 			},
 			wantErr: false,
 		},
 		{
 			name: "templated URI",
 			rest: &RestType{
-				Endpoint: "https://example.com/api/{{if .CanPut}}object{{end}}",
+				Endpoint: "/api/{{if .CanPut}}object{{end}}",
 			},
 			wantErr: false,
 		},
@@ -815,14 +825,21 @@ func TestRestType_Validate(t *testing.T) {
 			name: "invalid templated method",
 			rest: &RestType{
 				Method:   "{{if .CanPut}}PUT",
-				Endpoint: "https://example.com/api",
+				Endpoint: "/api",
 			},
 			wantErr: true,
 		},
 		{
 			name: "invalid templated endpoint",
 			rest: &RestType{
-				Endpoint: "https://example.com/api{{else}}object{{end}}",
+				Endpoint: "/api{{else}}object{{end}}",
+			},
+			wantErr: true,
+		},
+		{
+			name: "invalid absolute endpoint",
+			rest: &RestType{
+				Endpoint: "https://example.com/api",
 			},
 			wantErr: true,
 		},

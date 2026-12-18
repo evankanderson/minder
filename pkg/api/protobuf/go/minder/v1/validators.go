@@ -6,6 +6,7 @@ package v1
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"regexp"
 	"strings"
 
@@ -506,6 +507,10 @@ func (rest *RestType) Validate() error {
 	_, err := util.NewSafeTextTemplate(&rest.Endpoint, "endpoint")
 	if err != nil {
 		return fmt.Errorf("%w: rest endpoint is not parsable: %w", ErrInvalidRuleTypeDefinition, err)
+	}
+	// Check that endpoint does not point to an absolute URL
+	if u, err := url.Parse(rest.Endpoint); err == nil && u.IsAbs() {
+		return fmt.Errorf("%w: rest endpoint cannot be an absolute URL", ErrInvalidRuleTypeDefinition)
 	}
 
 	// Check text/template parsing on method

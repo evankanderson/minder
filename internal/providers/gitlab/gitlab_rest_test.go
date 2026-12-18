@@ -109,6 +109,9 @@ func Test_gitlabClient_Do(t *testing.T) {
 
 			client := &gitlabClient{
 				cli: htcli,
+				glcfg: &minderv1.GitLabProviderConfig{
+					Endpoint: ts.URL,
+				},
 			}
 
 			req, err := http.NewRequest(http.MethodGet, ts.URL, nil)
