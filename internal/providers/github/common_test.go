@@ -1548,6 +1548,22 @@ func TestGitHubClientDo(t *testing.T) {
 			wantErr:   "does not match client base URL",
 		},
 		{
+			name: "base URL is schema-relative",
+			mockServerFunc: func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusOK)
+			},
+			targetURL: "//example.com/",
+			wantErr:   "does not match client base URL",
+		},
+		{
+			name: "refuse username:password",
+			mockServerFunc: func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusOK)
+			},
+			targetURL: "http://user:pass@127.0.0.1/api",
+			wantErr:   "does not match client base URL",
+		},
+		{
 			name: "404 Not Found",
 			mockServerFunc: func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusNotFound)
@@ -1590,8 +1606,7 @@ func TestGitHubClientDo(t *testing.T) {
 
 			resp, err := th.gh.Do(context.Background(), req)
 			if tt.wantErr != "" {
-				assert.Error(t, err)
-				assert.Contains(t, err.Error(), tt.wantErr)
+				assert.ErrorContains(t, err, tt.wantErr)
 			} else {
 				assert.NoError(t, err)
 			}

@@ -71,7 +71,6 @@ func TestNewRestRuleDataIngest(t *testing.T) {
 		},
 	}
 	for _, tt := range tests {
-
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -386,7 +385,6 @@ func TestRestIngest(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -460,6 +458,57 @@ func TestIngestor_parseBodyDoesNotReadTooLargeRequests(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A REST ingest endpoint must not leave the provider's API host, and the
+// provider credential must never be sent anywhere else.
+func TestRestIngestStaysOnProviderHost(t *testing.T) {
+	t.Parallel()
+
+	good := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	t.Cleanup(good.Close)
+
+	var gotAuth string
+	evil := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"internal":"data-from-a-non-public-address"}`))
+	}))
+	t.Cleanup(evil.Close)
+
+	base := good.URL + "/"
+	gh, err := clients.NewRestClient(&pb.GitHubProviderConfig{Endpoint: &base}, nil, nil,
+		&ratecache.NoopRestClientCache{}, credentials.NewGitHubTokenCredential("ghs_not_a_real_token"),
+		clients.NewGitHubClientFactory(telemetry.NewNoopMetrics()), properties.NewPropertyFetcherFactory(), "")
+	require.NoError(t, err)
+
+	ing, err := NewRestRuleDataIngest(&pb.RestType{Endpoint: "{{ .Params.target }}", Parse: "json"}, gh)
+	require.NoError(t, err)
+
+	res, err := ing.Ingest(context.Background(), &pb.Repository{Owner: "o", Name: "r"},
+		map[string]any{"target": evil.URL + "/latest/meta-data"})
+	require.Empty(t, gotAuth, "provider token was sent to %s", evil.URL)
+	require.Error(t, err, "off-host endpoint was fetched and ingested: %v", res)
+
+	for _, ep := range []string{"//evil.example/x", "http://api.github.com:443@evil.example/x"} {
+		req, err := gh.NewRequest(http.MethodGet, ep, nil)
+
+		assert.NoError(t, err)
+		assert.NotNil(t, req)
+
+		resp, err := gh.Do(context.Background(), req)
+
+		if strings.Contains(ep, "evil") {
+			assert.ErrorContains(t, err, "base URL")
+		} else {
+			assert.NoError(t, err)
+			assert.NotNil(t, resp)
+		}
+	}
+	assert.Equal(t, gotAuth, "")
 }
 
 // TestRestIngestNonGitHubStatus checks that a non-2xx status is handled the same

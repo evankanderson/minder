@@ -52,7 +52,9 @@ message PrDependencies {
   message ContextualDependency {
     message FilePatch {
       string name = 1;      // file changed, e.g. package-lock.json
-      string patch_url = 2;  // points to the the raw patchfile
+      // points to the the raw patchfile, as a GitHub API content-url which
+      // needs to be fetched with 'application/vnd.github.raw' MIME type
+      string patch_url = 2;
     }
 
     Dependency dep = 1;

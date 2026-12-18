@@ -55,8 +55,9 @@ func Test_gitlabClient_Do(t *testing.T) {
 	tests := []struct {
 		name           string
 		mockServerFunc func(w http.ResponseWriter, r *http.Request)
+		targetURL      string
 		wantStatusCode int
-		wantErr        bool
+		wantErr        string
 		clientTmout    *time.Duration
 	}{
 		{
@@ -65,7 +66,6 @@ func Test_gitlabClient_Do(t *testing.T) {
 				w.WriteHeader(http.StatusOK)
 			},
 			wantStatusCode: http.StatusOK,
-			wantErr:        false,
 		},
 		{
 			name: "request with context",
@@ -73,7 +73,6 @@ func Test_gitlabClient_Do(t *testing.T) {
 				w.WriteHeader(http.StatusOK)
 			},
 			wantStatusCode: http.StatusOK,
-			wantErr:        false,
 		},
 		{
 			name: "server error scenario still returns response",
@@ -81,7 +80,30 @@ func Test_gitlabClient_Do(t *testing.T) {
 				w.WriteHeader(http.StatusInternalServerError)
 			},
 			wantStatusCode: http.StatusInternalServerError,
-			wantErr:        false,
+		},
+		{
+			name: "wrong base URL",
+			mockServerFunc: func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusOK)
+			},
+			targetURL: "https://example.com/",
+			wantErr:   "does not match client base URL",
+		},
+		{
+			name: "base URL is schema-relative",
+			mockServerFunc: func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusOK)
+			},
+			targetURL: "//example.com/",
+			wantErr:   "does not match client base URL",
+		},
+		{
+			name: "refuse username:password",
+			mockServerFunc: func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusOK)
+			},
+			targetURL: "http://user:pass@127.0.0.1/api",
+			wantErr:   "does not match client base URL",
 		},
 		{
 			name: "error scenario",
@@ -90,7 +112,7 @@ func Test_gitlabClient_Do(t *testing.T) {
 				time.Sleep(time.Millisecond * 20)
 				r.Context().Done()
 			},
-			wantErr:     true,
+			wantErr:     "context deadline exceeded",
 			clientTmout: ptr.Ptr(time.Millisecond * 10),
 		},
 	}
@@ -116,10 +138,15 @@ func Test_gitlabClient_Do(t *testing.T) {
 
 			req, err := http.NewRequest(http.MethodGet, ts.URL, nil)
 			assert.NoError(t, err)
+			if tt.targetURL != "" {
+				target, err := url.Parse(tt.targetURL)
+				require.NoError(t, err)
+				req.URL = target
+			}
 
 			resp, err := client.Do(context.Background(), req)
-			if tt.wantErr {
-				assert.Error(t, err)
+			if tt.wantErr != "" {
+				assert.ErrorContains(t, err, tt.wantErr)
 			} else {
 				assert.NoError(t, err)
 				assert.Equal(t, tt.wantStatusCode, resp.StatusCode)

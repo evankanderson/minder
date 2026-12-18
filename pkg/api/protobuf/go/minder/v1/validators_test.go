@@ -731,6 +731,16 @@ func TestRuleType_Definition_Remediate_Validate(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name: "scheme-relative URL for rest remediation",
+			rem: &RuleType_Definition_Remediate{
+				Type: "rest",
+				Rest: &RestType{
+					Endpoint: "//example.com/api/{{.Foo}}?thing={{.Other}}",
+				},
+			},
+			wantErr: true,
+		},
+		{
 			name: "multiple remediation data",
 			rem: &RuleType_Definition_Remediate{
 				Type: "rest",

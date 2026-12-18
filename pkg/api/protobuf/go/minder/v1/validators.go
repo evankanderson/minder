@@ -509,7 +509,7 @@ func (rest *RestType) Validate() error {
 		return fmt.Errorf("%w: rest endpoint is not parsable: %w", ErrInvalidRuleTypeDefinition, err)
 	}
 	// Check that endpoint does not point to an absolute URL
-	if u, err := url.Parse(rest.Endpoint); err == nil && u.IsAbs() {
+	if u, err := url.Parse(rest.Endpoint); err == nil && (u.IsAbs() || u.Host != "") {
 		return fmt.Errorf("%w: rest endpoint cannot be an absolute URL", ErrInvalidRuleTypeDefinition)
 	}
 

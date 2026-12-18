@@ -65,6 +65,8 @@ func locateDepInPr(
 	if err != nil {
 		return nil, fmt.Errorf("could not create request: %w", err)
 	}
+	// GitHub's raw content URLs need this header to return raw contents.
+	req.Header.Set("Accept", "application/vnd.github.raw")
 	resp, err := client.Do(ctx, req)
 	if err != nil {
 		return nil, fmt.Errorf("could not send request: %w", err)

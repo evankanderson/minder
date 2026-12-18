@@ -900,9 +900,11 @@ func (x *PrDependencies_ContextualDependency) GetFile() *PrDependencies_Contextu
 }
 
 type PrDependencies_ContextualDependency_FilePatch struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`                         // file changed, e.g. package-lock.json
-	PatchUrl      string                 `protobuf:"bytes,2,opt,name=patch_url,json=patchUrl,proto3" json:"patch_url,omitempty"` // points to the the raw patchfile
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"` // file changed, e.g. package-lock.json
+	// points to the the raw patchfile, as a GitHub API content-url which
+	// needs to be fetched with 'application/vnd.github.raw' MIME type
+	PatchUrl      string `protobuf:"bytes,2,opt,name=patch_url,json=patchUrl,proto3" json:"patch_url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
