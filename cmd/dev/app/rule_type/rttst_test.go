@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sync"
@@ -26,6 +27,7 @@ import (
 	engif "github.com/mindersec/minder/internal/engine/interfaces"
 	entModels "github.com/mindersec/minder/internal/entities/models"
 	"github.com/mindersec/minder/internal/providers/credentials"
+	"github.com/mindersec/minder/internal/providers/github"
 	"github.com/mindersec/minder/internal/providers/github/clients"
 	"github.com/mindersec/minder/internal/providers/github/properties"
 	"github.com/mindersec/minder/internal/providers/ratecache"
@@ -35,7 +37,6 @@ import (
 	"github.com/mindersec/minder/pkg/engine/v1/rtengine"
 	entProps "github.com/mindersec/minder/pkg/entities/properties"
 	"github.com/mindersec/minder/pkg/profiles/models"
-	provifv1 "github.com/mindersec/minder/pkg/providers/v1"
 )
 
 func TestTestCmdRunRequiresToken(t *testing.T) {
@@ -160,14 +161,12 @@ func TestReadRemediateMetadataAsJSON(t *testing.T) {
 	require.JSONEq(t, `{}`, string(got))
 }
 
-func newTestGitHubProvider(t *testing.T, baseURL string) provifv1.Provider {
+func newTestGitHubProvider(t *testing.T, baseURL string) *github.GitHub {
 	t.Helper()
 
 	endpoint := baseURL + "/"
 	prov, err := clients.NewRestClient(
-		&minderv1.GitHubProviderConfig{
-			Endpoint: &endpoint,
-		},
+		&minderv1.GitHubProviderConfig{},
 		nil,
 		nil,
 		&ratecache.NoopRestClientCache{},
@@ -177,6 +176,9 @@ func newTestGitHubProvider(t *testing.T, baseURL string) provifv1.Provider {
 		"",
 	)
 	require.NoError(t, err)
+	endpointURL, err := url.Parse(endpoint)
+	require.NoError(t, err)
+	prov.TestAccessToClient().BaseURL = endpointURL
 	return prov
 }
 

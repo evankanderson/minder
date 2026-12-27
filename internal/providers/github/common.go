@@ -409,7 +409,8 @@ func (c *GitHub) GetPackageByName(ctx context.Context, owner string, package_typ
 
 // GetPackageVersionById returns a single package version for the specific id
 func (c *GitHub) GetPackageVersionById(ctx context.Context, owner string, packageType string, packageName string,
-	version int64) (*github.PackageVersion, error) {
+	version int64,
+) (*github.PackageVersion, error) {
 	var pkgVersion *github.PackageVersion
 	var err error
 
@@ -606,7 +607,8 @@ func (c *GitHub) GetRepository(ctx context.Context, owner string, name string) (
 
 // GetBranchProtection returns the branch protection for a given branch
 func (c *GitHub) GetBranchProtection(ctx context.Context, owner string,
-	repo_name string, branch_name string) (*github.Protection, error) {
+	repo_name string, branch_name string,
+) (*github.Protection, error) {
 	var respErr *github.ErrorResponse
 	if branch_name == "" {
 		return nil, ErrBranchNameEmpty
@@ -746,7 +748,8 @@ func (c *GitHub) EditHook(ctx context.Context, owner, repo string, id int64, hoo
 
 // CreateSecurityAdvisory creates a new security advisory
 func (c *GitHub) CreateSecurityAdvisory(ctx context.Context, owner, repo, severity, summary, description string,
-	v []*github.AdvisoryVulnerability) (string, error) {
+	v []*github.AdvisoryVulnerability,
+) (string, error) {
 	u := fmt.Sprintf("repos/%v/%v/security-advisories", owner, repo)
 
 	payload := &struct {
@@ -1336,4 +1339,10 @@ func (c *GitHub) UpdateCheckRun(
 		return nil, fmt.Errorf("updating check: %w", err)
 	}
 	return run, nil
+}
+
+// ClientForTest returns the underlying GitHub client used by the GitHub provider,
+// to allow tests to override the client if needed.  Should only be used in _test.go files.
+func (gh *GitHub) TestAccessToClient() *github.Client {
+	return gh.client
 }

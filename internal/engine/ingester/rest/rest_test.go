@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -101,10 +102,8 @@ func testGithubProviderBuilder(baseURL string) (provifv1.REST, error) {
 		baseURL = baseURL + "/"
 	}
 
-	return clients.NewRestClient(
-		&pb.GitHubProviderConfig{
-			Endpoint: &baseURL,
-		},
+	prov, err := clients.NewRestClient(
+		&pb.GitHubProviderConfig{},
 		nil,
 		nil,
 		&ratecache.NoopRestClientCache{},
@@ -113,6 +112,16 @@ func testGithubProviderBuilder(baseURL string) (provifv1.REST, error) {
 		properties.NewPropertyFetcherFactory(),
 		"",
 	)
+	if err != nil {
+		return nil, err
+	}
+	base, err := url.Parse(baseURL)
+	if err != nil {
+		return nil, err
+	}
+	prov.TestAccessToClient().BaseURL = base
+
+	return prov, nil
 }
 
 const (
@@ -480,10 +489,13 @@ func TestRestIngestStaysOnProviderHost(t *testing.T) {
 	t.Cleanup(evil.Close)
 
 	base := good.URL + "/"
-	gh, err := clients.NewRestClient(&pb.GitHubProviderConfig{Endpoint: &base}, nil, nil,
+	baseURL, err := url.Parse(base)
+	require.NoError(t, err)
+	gh, err := clients.NewRestClient(&pb.GitHubProviderConfig{}, nil, nil,
 		&ratecache.NoopRestClientCache{}, credentials.NewGitHubTokenCredential("ghs_not_a_real_token"),
 		clients.NewGitHubClientFactory(telemetry.NewNoopMetrics()), properties.NewPropertyFetcherFactory(), "")
 	require.NoError(t, err)
+	gh.TestAccessToClient().BaseURL = baseURL
 
 	ing, err := NewRestRuleDataIngest(&pb.RestType{Endpoint: "{{ .Params.target }}", Parse: "json"}, gh)
 	require.NoError(t, err)
